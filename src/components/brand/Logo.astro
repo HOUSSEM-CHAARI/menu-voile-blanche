@@ -6,21 +6,33 @@ interface Props {
   size?: number
   layout?: 'stacked' | 'inline'
   class?: string
+  /** A restaurant-managed logo. When absent, the built-in mark is used. */
+  src?: string | null
 }
 
-const { size = 200, layout = 'stacked', class: className } = Astro.props
+const { size = 200, layout = 'stacked', class: className, src = null } = Astro.props
 const wordmarkHeight = Math.round((size * WORDMARK.height) / WORDMARK.width)
 const sailHeight = layout === 'stacked' ? Math.round(size * 0.46) : Math.round(wordmarkHeight * 1.5)
 const sailWidth = Math.round((sailHeight * 96) / 120)
 ---
 
-<span class:list={['logo', `logo--${layout}`, className]} aria-hidden="true">
-  <svg class="logo-sail" width={sailWidth} height={sailHeight}>
-    <use href="#vb-sail"></use>
-  </svg>
-  <svg class="logo-wordmark" width={size} height={wordmarkHeight}>
-    <use href="#vb-wordmark"></use>
-  </svg>
+<span
+  class:list={['logo', `logo--${layout}`, { 'logo--custom': Boolean(src) }, className]}
+  style={`--logo-width:${size}px`}
+  aria-hidden="true"
+>
+  {src ? (
+    <img class="logo-image" src={src} alt="" />
+  ) : (
+    <>
+      <svg class="logo-sail" width={sailWidth} height={sailHeight}>
+        <use href="#vb-sail"></use>
+      </svg>
+      <svg class="logo-wordmark" width={size} height={wordmarkHeight}>
+        <use href="#vb-wordmark"></use>
+      </svg>
+    </>
+  )}
 </span>
 
 <style>
@@ -39,6 +51,16 @@ const sailWidth = Math.round((sailHeight * 96) / 120)
   .logo svg {
     flex: none;
     overflow: visible;
+  }
+  .logo--custom {
+    width: var(--logo-width);
+    max-width: 100%;
+  }
+  .logo-image {
+    display: block;
+    width: 100%;
+    max-height: var(--logo-width);
+    object-fit: contain;
   }
   /* The wordmark is Latin script: keep its shape in right-to-left pages. */
   .logo-wordmark {

@@ -80,7 +80,7 @@ export function restaurantJsonLd(options: {
     ...(tagline ? { description: tagline } : {}),
     url,
     image: `${base}/og/${locale}.png`,
-    logo: `${base}/icons/icon-512.png`,
+    logo: settings.logoUrl ? media(settings.logoUrl) : `${base}/icons/icon-512.png`,
     ...(settings.phone ? { telephone: settings.phone.replace(/\s/g, '') } : {}),
     ...(address
       ? {

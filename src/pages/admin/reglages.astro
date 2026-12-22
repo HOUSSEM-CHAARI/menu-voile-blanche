@@ -1,22 +1,36 @@
 ---
 import Csrf from '../../components/admin/Csrf.astro'
 import LocalizedField from '../../components/admin/LocalizedField.astro'
+import Logo from '../../components/brand/Logo.astro'
 import AdminLayout from '../../layouts/AdminLayout.astro'
 import { getSettings, updateSettings } from '../../lib/admin/data'
 import { parseSettingsForm, SETTINGS_FIELDS, type FieldErrors } from '../../lib/admin/forms'
 import { can } from '../../lib/auth'
 import type { Settings } from '../../lib/db/schema'
 import { setFlash } from '../../lib/flash'
+import { deleteLogo, logoErrorMessage, MAX_LOGO_UPLOAD_BYTES, storeLogo } from '../../lib/logo'
 
 const user = Astro.locals.user
 if (!user) return Astro.redirect('/admin/login')
 
 let settings: Settings = await getSettings()
 let errors: FieldErrors = {}
+let logoError = ''
 
 if (Astro.request.method === 'POST') {
   if (!can(user, 'settings:write')) return new Response('Action non autorisée.', { status: 403 })
   const form = await Astro.request.formData()
+  if (form.get('logoAction') === 'restore') {
+    const previousLogo = settings.logoUrl
+    await updateSettings({ logoUrl: null }, user)
+    try {
+      await deleteLogo(previousLogo)
+    } catch (error) {
+      console.warn('[logo] Unable to delete replaced logo', error)
+    }
+    setFlash(Astro.cookies, 'Logo par défaut restauré')
+    return Astro.redirect('/admin/reglages', 303)
+  }
   const { data, errors: found } = parseSettingsForm(form)
   if (data) {
     // Confirming a French text also confirms its Arabic and English versions.
@@ -32,11 +46,31 @@ if (Astro.request.method === 'POST') {
       (key) =>
         !confirmed.has(key) && data[key as keyof typeof data] === settings[key as keyof Settings],
     )
-    await updateSettings({ ...data, unconfirmedFields }, user)
-    setFlash(Astro.cookies, 'Réglages enregistrés')
-    return Astro.redirect('/admin/reglages', 303)
+    let logoUrl = settings.logoUrl
+    const upload = form.get('logo')
+    if (upload instanceof File && upload.size > 0) {
+      try {
+        if (upload.size > MAX_LOGO_UPLOAD_BYTES) throw new Error('Le logo dépasse 2 Mo.')
+        logoUrl = await storeLogo(Buffer.from(await upload.arrayBuffer()))
+      } catch (error) {
+        logoError = logoErrorMessage(error)
+      }
+    }
+    if (!logoError) {
+      const previousLogo = settings.logoUrl
+      await updateSettings({ ...data, unconfirmedFields, logoUrl }, user)
+      if (logoUrl !== previousLogo) {
+        try {
+          await deleteLogo(previousLogo)
+        } catch (error) {
+          console.warn('[logo] Unable to delete replaced logo', error)
+        }
+      }
+      setFlash(Astro.cookies, 'Réglages enregistrés')
+      return Astro.redirect('/admin/reglages', 303)
+    }
   }
-  errors = found
+  errors = { ...found, ...(logoError ? { logo: logoError } : {}) }
   settings = {
     ...settings,
     ...Object.fromEntries(SETTINGS_FIELDS.map((k) => [k, String(form.get(k) ?? '')])),
@@ -68,7 +102,7 @@ const single = [
       doivent être vérifiés. Cochez « confirmé » ou corrigez-les.
     </p>
   )}
-  <form method="post" class="stack" data-dirty-guard>
+  <form method="post" enctype="multipart/form-data" class="stack" data-dirty-guard>
     <Csrf />
     <section class="panel stack">
       <h2>Restaurant</h2>
@@ -94,6 +128,63 @@ const single = [
             )}
           </div>
         ))}
+      </div>
+    </section>
+    <section class="panel stack" data-logo-control>
+      <div>
+        <h2>Identité visuelle</h2>
+        <p class="muted">
+          Le logo est synchronisé sur toutes les pages publiques après enregistrement.
+        </p>
+      </div>
+      <div class="logo-settings">
+        <div class="logo-settings-preview">
+          <p class="field-label">Logo actuel</p>
+          <div class="logo-preview" aria-live="polite">
+            <img
+              data-logo-preview
+              src={settings.logoUrl ?? undefined}
+              alt="Aperçu du logo du restaurant"
+              hidden={!settings.logoUrl}
+            />
+            <span data-logo-default hidden={Boolean(settings.logoUrl)}>
+              <Logo size={180} />
+            </span>
+          </div>
+          <p class="muted" data-logo-status>
+            {settings.logoUrl
+              ? 'Logo personnalisé actif.'
+              : 'Logo La Voile Blanche par défaut actif.'}
+          </p>
+        </div>
+        <div class="field">
+          <label for="logo">Remplacer le logo</label>
+          <input
+            id="logo"
+            name="logo"
+            type="file"
+            accept="image/png,image/jpeg,image/webp,image/svg+xml,.png,.jpg,.jpeg,.webp,.svg"
+            aria-describedby="logo-help"
+            aria-invalid={errors.logo ? 'true' : undefined}
+            data-logo-input
+          />
+          <p id="logo-help" class="help">
+            PNG, JPG, WebP ou SVG sécurisé · 2 Mo maximum. Les proportions et la transparence sont
+            conservées.
+          </p>
+          {errors.logo && <p class="error">{errors.logo}</p>}
+          {settings.logoUrl && (
+            <button
+              type="submit"
+              class="button button--ghost"
+              name="logoAction"
+              value="restore"
+              data-confirm="Restaurer le logo par défaut ? Le logo personnalisé actuel sera supprimé."
+            >
+              Restaurer le logo par défaut
+            </button>
+          )}
+        </div>
       </div>
     </section>
     <section class="panel stack">

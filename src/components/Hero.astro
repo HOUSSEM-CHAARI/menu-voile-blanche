@@ -24,7 +24,7 @@ const t = ui(locale)
   <div class="hero-brand wrap">
     <h1>
       <span class="sr-only">{info.name}</span>
-      <Logo size={220} class="hero-logo" />
+      <Logo size={220} class="hero-logo" src={info.logoUrl} />
     </h1>
     {info.tagline.text && (
       <p class="tagline" lang={info.tagline.lang}>

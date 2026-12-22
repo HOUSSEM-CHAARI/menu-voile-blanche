@@ -35,6 +35,8 @@ const hasChoices = dish.options.length > 0
   data-kind={dish.kind}
   data-serves={dish.serves ?? 1}
   data-search={dish.search}
+  data-open-dish={dish.slug}
+  data-open-dish-card
 >
   {variant === 'feature' && (
     <DishImage
@@ -43,6 +45,7 @@ const hasChoices = dish.options.length > 0
       alt={dish.imageAlt}
       sizes="(min-width: 64rem) 20rem, (min-width: 48rem) 40vw, calc(100vw - 2rem)"
       illustrationLabel={illustration}
+      openDish={dish.slug}
     />
   )}
 
@@ -115,7 +118,13 @@ const hasChoices = dish.options.length > 0
   </div>
 
   {variant === 'standard' && dish.image && (
-    <DishImage class="dish-thumb" image={dish.image} alt={dish.imageAlt} sizes="7rem" />
+    <DishImage
+      class="dish-thumb"
+      image={dish.image}
+      alt={dish.imageAlt}
+      sizes="7rem"
+      openDish={dish.slug}
+    />
   )}
 </article>
 
@@ -133,6 +142,7 @@ const hasChoices = dish.options.length > 0
     transition:
       transform 0.2s var(--ease-out),
       box-shadow 0.2s var(--ease-out);
+    cursor: pointer;
   }
   .dish:has(.dish-thumb) {
     grid-template-columns: minmax(0, 1fr) clamp(5.5rem, 26vw, 7rem);
@@ -163,13 +173,6 @@ const hasChoices = dish.options.length > 0
   }
   .dish-link:focus-visible {
     outline: none;
-  }
-  /* The whole card is the link's hit area. */
-  .dish-link::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    border-radius: inherit;
   }
   .dish-description {
     display: -webkit-box;

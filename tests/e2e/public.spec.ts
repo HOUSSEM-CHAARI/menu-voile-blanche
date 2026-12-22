@@ -66,6 +66,24 @@ test.describe('menu experience', () => {
     await expect(sheet).toBeHidden()
   })
 
+  test('a dish photo and card body open the same detail sheet', async ({ page }) => {
+    await page.goto('/fr')
+    const card = page
+      .locator('[data-dish]')
+      .filter({ has: page.locator('.dish-thumb') })
+      .first()
+    const slug = await card.getAttribute('id')
+    await card.locator('.dish-thumb').click()
+    await expect(page.locator('dialog[data-sheet]')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`#${slug}$`))
+    await page.keyboard.press('Escape')
+    await expect(page.locator('dialog[data-sheet]')).toBeHidden()
+
+    await card.locator('.dish-description').click()
+    await expect(page.locator('dialog[data-sheet]')).toBeVisible()
+    await expect(page).toHaveURL(new RegExp(`#${slug}$`))
+  })
+
   test('poisson du jour explains the price per 100 g', async ({ page }) => {
     await page.goto('/fr#poisson-du-jour-grille')
     const sheet = page.locator('dialog[data-sheet]')

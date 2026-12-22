@@ -22,7 +22,11 @@ const t = ui(locale)
     </h2>
     <ul class="signature-list" role="list">
       {dishes.map((dish, index) => (
-        <li class:list={['signature', { 'is-soldout': dish.soldOut }]}>
+        <li
+          class:list={['signature', { 'is-soldout': dish.soldOut }]}
+          data-open-dish={dish.slug}
+          data-open-dish-card
+        >
           <DishImage
             class="signature-photo"
             image={dish.image}
@@ -31,6 +35,7 @@ const t = ui(locale)
             priority={index === 0}
             fetchPriority={index === 0 ? 'high' : 'auto'}
             illustrationLabel={dish.imageSource === 'temporary' ? t.photoIllustration : null}
+            openDish={dish.slug}
           />
           <div class="signature-body">
             <h3 lang={dish.name.lang}>
@@ -84,6 +89,7 @@ const t = ui(locale)
     align-content: start;
     gap: var(--space-3);
     scroll-snap-align: start;
+    cursor: pointer;
   }
   .signature :global(.signature-photo) {
     border-radius: var(--radius-card);
@@ -104,11 +110,6 @@ const t = ui(locale)
   h3 a {
     color: inherit;
     text-decoration: none;
-  }
-  h3 a::after {
-    content: '';
-    position: absolute;
-    inset: 0;
   }
   h3 a:focus-visible {
     outline: none;

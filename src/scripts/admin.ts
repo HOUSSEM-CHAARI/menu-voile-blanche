@@ -39,6 +39,47 @@ window.addEventListener('beforeunload', (event) => {
   event.preventDefault()
 })
 
+for (const root of document.querySelectorAll<HTMLElement>('[data-logo-control]')) {
+  const input = root.querySelector<HTMLInputElement>('[data-logo-input]')
+  const preview = root.querySelector<HTMLImageElement>('[data-logo-preview]')
+  const fallback = root.querySelector<HTMLElement>('[data-logo-default]')
+  const status = root.querySelector<HTMLElement>('[data-logo-status]')
+  if (!input || !preview || !fallback) continue
+
+  const original = preview.getAttribute('src')
+  let objectUrl = ''
+  const restorePreview = () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+    objectUrl = ''
+    if (original) {
+      preview.src = original
+      preview.hidden = false
+      fallback.hidden = true
+      if (status) status.textContent = 'Logo personnalisé actif.'
+    } else {
+      preview.removeAttribute('src')
+      preview.hidden = true
+      fallback.hidden = false
+      if (status) status.textContent = 'Logo La Voile Blanche par défaut actif.'
+    }
+  }
+
+  input.addEventListener('change', () => {
+    const file = input.files?.[0]
+    if (!file) return restorePreview()
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+    objectUrl = URL.createObjectURL(file)
+    preview.src = objectUrl
+    preview.hidden = false
+    fallback.hidden = true
+    if (status)
+      status.textContent = `Nouveau logo sélectionné : ${file.name}. Enregistrez pour le publier.`
+  })
+  window.addEventListener('pagehide', () => {
+    if (objectUrl) URL.revokeObjectURL(objectUrl)
+  })
+}
+
 /* ─── Confirmations ───────────────────────────────────────────────────────── */
 
 document.addEventListener('submit', (event) => {

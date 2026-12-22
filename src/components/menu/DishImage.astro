@@ -18,6 +18,8 @@ interface Props {
   /** Small label on temporary stock photos. */
   illustrationLabel?: string | null
   class?: string
+  /** Makes the visual itself an explicit trigger for the dish detail sheet. */
+  openDish?: string
 }
 
 const {
@@ -30,6 +32,7 @@ const {
   placeholderCaption,
   illustrationLabel,
   class: className,
+  openDish,
 } = Astro.props
 
 const srcset = (variants: ImageVariant[]) => variants.map((v) => `${v.src} ${v.width}w`).join(', ')
@@ -37,7 +40,7 @@ const fallback = image?.jpg.at(-2) ?? image?.jpg.at(-1)
 ---
 
 {image && fallback ? (
-  <figure class:list={['dish-image', className]}>
+  <figure class:list={['dish-image', className]} data-open-dish={openDish}>
     <picture>
       {image.avif.length > 0 && (
         <source type="image/avif" srcset={srcset(image.avif)} sizes={sizes} />
@@ -75,6 +78,9 @@ const fallback = image?.jpg.at(-2) ?? image?.jpg.at(-1)
     position: relative;
     margin: 0;
   }
+  .dish-image[data-open-dish] {
+    cursor: pointer;
+  }
   img {
     display: block;
     width: 100%;
@@ -84,6 +90,17 @@ const fallback = image?.jpg.at(-2) ?? image?.jpg.at(-1)
     background-size: cover;
     background-position: center;
     background-color: var(--seaglass);
+    transition: transform 0.3s var(--ease-out);
+  }
+  @media (hover: hover) {
+    .dish-image[data-open-dish]:hover img {
+      transform: scale(1.035);
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
   }
   .illustration {
     position: absolute;

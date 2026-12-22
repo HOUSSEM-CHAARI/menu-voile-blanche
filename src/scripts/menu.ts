@@ -203,8 +203,16 @@ function closeSheet(fromHistory = false): void {
 }
 
 document.addEventListener('click', (event) => {
-  const trigger = (event.target as Element).closest<HTMLElement>('[data-open-dish]')
+  const target = event.target as Element
+  const trigger = target.closest<HTMLElement>('[data-open-dish]')
   if (!trigger || event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey) return
+  // The card itself is a detail trigger, but its order and form controls must keep their own action.
+  if (
+    trigger.hasAttribute('data-open-dish-card') &&
+    target.closest('button, input, select, textarea, label, [data-cart-action]')
+  ) {
+    return
+  }
   event.preventDefault()
   openSheet(trigger.dataset.openDish ?? '', true)
 })

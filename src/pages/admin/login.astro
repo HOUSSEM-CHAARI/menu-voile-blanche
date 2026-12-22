@@ -1,6 +1,7 @@
 ---
 import { eq } from 'drizzle-orm'
 import AdminLayout from '../../layouts/AdminLayout.astro'
+import Logo from '../../components/brand/Logo.astro'
 import {
   clearFailures,
   createSession,
@@ -10,9 +11,11 @@ import {
 } from '../../lib/auth'
 import { db } from '../../lib/db/client'
 import { users } from '../../lib/db/schema'
+import { getSettings } from '../../lib/admin/data'
 
 let error = ''
 let username = ''
+const logoUrl = (await getSettings().catch(() => null))?.logoUrl ?? null
 const next = Astro.url.searchParams.get('next') ?? '/admin'
 // Only same-site paths inside the back office are accepted as a return address.
 const safeNext = /^\/admin(\/[\w\-/?=&%.]*)?$/.test(next) ? next : '/admin'
@@ -41,11 +44,7 @@ if (Astro.request.method === 'POST') {
 <AdminLayout title="Connexion">
   <div class="login">
     <form method="post" class="panel stack">
-      <span class="brand-mark" style="width: 3rem; height: 3rem">
-        <svg width="24" height="30" aria-hidden="true">
-          <use href="#vb-sail"></use>
-        </svg>
-      </span>
+      <Logo size={130} src={logoUrl} class="login-logo" />
       <h1>Back office</h1>
       <p class="muted">La Voile Blanche — gestion du menu.</p>
       {error && (

@@ -11,9 +11,10 @@ import type { Locale } from '../../lib/types'
 interface Props {
   locale: Locale
   categories: { slug: string; name: LocalizedText }[]
+  logoUrl?: string | null
 }
 
-const { locale, categories } = Astro.props
+const { locale, categories, logoUrl = null } = Astro.props
 const t = ui(locale)
 const filters = [
   { key: 'seafood', label: t.filterSeafood },
@@ -55,6 +56,11 @@ const filters = [
   </search>
 
   <nav class="nav-categories" aria-label={t.categories}>
+    {logoUrl && (
+      <a class="nav-logo" href="#accueil" aria-label="La Voile Blanche">
+        <img src={logoUrl} alt="" />
+      </a>
+    )}
     <ul role="list" class="chips" data-category-scroller>
       {categories.map((category) => (
         <li>
@@ -149,6 +155,24 @@ const filters = [
     align-items: center;
     gap: var(--space-2);
     padding-inline-end: var(--gutter);
+  }
+  .nav-logo {
+    display: grid;
+    flex: none;
+    place-items: center;
+    width: var(--tap);
+    height: var(--tap);
+    padding: 0.3rem;
+    overflow: hidden;
+    border: 1px solid var(--line);
+    border-radius: 50%;
+    background: var(--foam);
+  }
+  .nav-logo img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
   }
   .chips {
     display: flex;
@@ -266,6 +290,9 @@ const filters = [
     }
     .nav-categories {
       padding: 0;
+    }
+    .nav-logo {
+      display: none;
     }
     .chips {
       flex-direction: column;

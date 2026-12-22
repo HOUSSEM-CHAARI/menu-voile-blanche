@@ -103,6 +103,8 @@ export const settings = sqliteTable('settings', {
   instagram: text('instagram').notNull().default(''),
   facebook: text('facebook').notNull().default(''),
   baseUrl: text('base_url').notNull().default(''),
+  /** Custom restaurant logo stored through the media service; null uses the built-in brand. */
+  logoUrl: text('logo_url'),
   /** Field keys the owner still has to confirm ("à confirmer"). */
   unconfirmedFields: text('unconfirmed_fields', { mode: 'json' })
     .$type<string[]>()

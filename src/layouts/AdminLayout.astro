@@ -3,6 +3,7 @@ import '../styles/global.css'
 import '../styles/admin.css'
 import BrandSprite from '../components/brand/BrandSprite.astro'
 import Icon, { type IconName } from '../components/Icon.astro'
+import { getSettings } from '../lib/admin/data'
 import { takeFlash } from '../lib/flash'
 
 type Section =
@@ -17,6 +18,7 @@ interface Props {
 const { title, section } = Astro.props
 const user = Astro.locals.user
 const flash = takeFlash(Astro.cookies)
+const logoUrl = (await getSettings().catch(() => null))?.logoUrl ?? null
 const groups: {
   label: string
   items: { key: Section; href: string; label: string; icon: IconName }[]
@@ -71,9 +73,13 @@ const initial = user?.username.slice(0, 1).toUpperCase() ?? ''
             <Icon name="menu" />
           </button>
           <a class="brand" href="/admin">
-            <svg width="20" height="26" aria-hidden="true">
-              <use href="#vb-sail" />
-            </svg>
+            {logoUrl ? (
+              <img class="brand-custom-logo" src={logoUrl} alt="" />
+            ) : (
+              <svg width="20" height="26" aria-hidden="true">
+                <use href="#vb-sail" />
+              </svg>
+            )}
             <span>La Voile Blanche</span>
           </a>
           <a class="icon-btn" href="/fr" target="_blank" rel="noopener" aria-label="Voir le menu">
@@ -84,11 +90,17 @@ const initial = user?.username.slice(0, 1).toUpperCase() ?? ''
         <aside class="sidebar" id="admin-nav" popover>
           <div class="sidebar-head">
             <a class="brand" href="/admin">
-              <span class="brand-mark">
-                <svg width="20" height="26" aria-hidden="true">
-                  <use href="#vb-sail" />
-                </svg>
-              </span>
+              {logoUrl ? (
+                <span class="brand-mark brand-mark--custom">
+                  <img class="brand-custom-logo" src={logoUrl} alt="" />
+                </span>
+              ) : (
+                <span class="brand-mark">
+                  <svg width="20" height="26" aria-hidden="true">
+                    <use href="#vb-sail" />
+                  </svg>
+                </span>
+              )}
               <span class="brand-text">
                 <strong>La Voile Blanche</strong>
                 <small>Back office</small>

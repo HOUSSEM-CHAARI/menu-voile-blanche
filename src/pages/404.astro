@@ -2,11 +2,14 @@
 import Logo from '../components/brand/Logo.astro'
 import WaveLine from '../components/brand/WaveLine.astro'
 import BaseLayout from '../layouts/BaseLayout.astro'
+import { getSettings } from '../lib/admin/data'
+
+const logoUrl = (await getSettings().catch(() => null))?.logoUrl ?? null
 ---
 
 <BaseLayout locale="fr" title="Page introuvable — La Voile Blanche">
   <main id="menu" class="not-found wrap">
-    <Logo size={180} />
+    <Logo size={180} src={logoUrl} />
     <h1>Cette page n’existe pas.</h1>
     <WaveLine />
     <p>

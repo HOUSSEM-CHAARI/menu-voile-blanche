@@ -248,6 +248,38 @@ test.describe('settings and backup', () => {
     expect(await csv.text()).toContain('Brik au thon')
   })
 
+  test('a custom logo is previewed, persisted on public pages, then can be reset', async ({
+    page,
+  }) => {
+    await login(page)
+    await page.goto('/admin/reglages')
+    await page.getByLabel('Remplacer le logo').setInputFiles({
+      name: 'logo.svg',
+      mimeType: 'image/svg+xml',
+      buffer: Buffer.from(
+        '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 10"><path fill="#0d2436" d="M0 0h20v10H0z"/></svg>',
+      ),
+    })
+    await expect(page.locator('[data-logo-preview]')).toBeVisible()
+    await expect(page.locator('[data-logo-status]')).toContainText('Nouveau logo sélectionné')
+    await page.getByRole('button', { name: 'Enregistrer les réglages' }).click()
+    await expect(page.locator('[data-toast]')).toContainText('Réglages enregistrés')
+
+    await page.goto('/fr')
+    await expect(page.locator('.hero-logo .logo-image')).toHaveAttribute(
+      'src',
+      /\/media\/logos\/[a-f0-9]{64}\/logo\.svg$/,
+    )
+    await expect(page.locator('.footer .logo-image')).toHaveCount(1)
+    await expect(page.locator('.nav-logo img')).toHaveCount(1)
+
+    await page.goto('/admin/reglages')
+    await page.getByRole('button', { name: 'Restaurer le logo par défaut' }).click()
+    await expect(page.locator('[data-toast]')).toContainText('Logo par défaut restauré')
+    await page.goto('/fr')
+    await expect(page.locator('.hero-logo .logo-image')).toHaveCount(0)
+  })
+
   test('a JSON backup can be imported after a preview', async ({ page }) => {
     await login(page)
     const exported = await page.evaluate(async () =>

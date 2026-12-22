@@ -48,6 +48,8 @@ describe('putFile with Vercel Blob', () => {
     put.mockResolvedValue({ url: 'https://store.public.blob.vercel-storage.com/abc/160.jpg' })
     const { putFile } = await load({
       VERCEL: '1',
+      DATABASE_URL: 'libsql://test.turso.io',
+      DATABASE_AUTH_TOKEN: 'test-token',
       BLOB_STORE_ID: 'store_abc',
       BLOB_ACCESS: 'private',
     })
@@ -56,7 +58,11 @@ describe('putFile with Vercel Blob', () => {
   })
 
   it('explains the missing Blob store on Vercel instead of writing to a read-only disk', async () => {
-    const { putFile, StorageError } = await load({ VERCEL: '1' })
+    const { putFile, StorageError } = await load({
+      VERCEL: '1',
+      DATABASE_URL: 'libsql://test.turso.io',
+      DATABASE_AUTH_TOKEN: 'test-token',
+    })
     await expect(putFile('abc/160.jpg', Buffer.from('x'))).rejects.toBeInstanceOf(StorageError)
     expect(put).not.toHaveBeenCalled()
   })

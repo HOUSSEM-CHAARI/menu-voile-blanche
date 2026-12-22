@@ -61,6 +61,7 @@ const signatures = menu.signatures
     <div class="menu-layout wrap" data-menu-main>
       <MenuNav
         locale={locale}
+        logoUrl={menu.settings.logoUrl}
         categories={sections.map(({ slug, title }) => ({ slug, name: title }))}
       />
       <div class="menu-sections">

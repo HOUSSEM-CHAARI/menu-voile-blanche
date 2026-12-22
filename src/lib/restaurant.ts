@@ -13,6 +13,7 @@ export interface RestaurantInfo {
   mapUrl: string | null
   instagram: string | null
   facebook: string | null
+  logoUrl: string | null
 }
 
 /** "+216 22 287 799" → "tel:+21622287799"; null when no phone is set. */
@@ -51,5 +52,6 @@ export function restaurantInfo(settings: Settings, locale: Locale): RestaurantIn
     mapUrl: settings.mapUrl || null,
     instagram: settings.instagram || null,
     facebook: settings.facebook || null,
+    logoUrl: settings.logoUrl,
   }
 }
