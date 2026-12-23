@@ -9,7 +9,7 @@
   "scripts": {
     "predev": "npm run db:migrate --silent",
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node --import tsx scripts/deploy-bootstrap.ts && astro build",
     "start": "node --env-file-if-exists=.env ./dist/server/entry.mjs",
     "preview": "astro preview",
     "setup": "npm run db:migrate && npm run db:seed && npm run db:photos",
@@ -38,6 +38,7 @@
     "@libsql/client": "0.18.0",
     "@node-rs/argon2": "2.2.1",
     "@vercel/blob": "^2.8.0",
+    "@vercel/speed-insights": "^2.0.0",
     "astro": "7.3.5",
     "drizzle-orm": "0.45.3",
     "qrcode": "1.5.4",
