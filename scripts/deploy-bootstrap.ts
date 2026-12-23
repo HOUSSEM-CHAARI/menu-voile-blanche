@@ -8,6 +8,8 @@
  */
 // VERCEL is available at runtime, while VERCEL_ENV identifies the build itself.
 if (process.env.VERCEL === '1' || process.env.VERCEL_ENV === 'production') {
+  const { importRestaurantPhotos } = await import('./lib/restaurant-photos')
+  console.log(`Restaurant photos imported: ${await importRestaurantPhotos()}`)
   const { importTemporaryPhotos } = await import('./lib/photos')
   const count = await importTemporaryPhotos()
   console.log(`Production photo bootstrap: ${count} dish(es) imported`)
