@@ -28,6 +28,9 @@ export function photoErrorMessage(error: unknown): string {
   if (error instanceof ImageError) return error.message
   console.error('[photo]', error)
   if (error instanceof StorageError) return error.message
+  if (error instanceof Error && /store has been suspended/i.test(error.message)) {
+    return 'Le stockage des photos est suspendu par Vercel. Vérifiez les limites et le statut du stockage dans le tableau de bord Vercel avant de réessayer.'
+  }
   // The technical cause is shown too (back office only): it is what a developer needs.
   const detail = error instanceof Error ? error.message.slice(0, 200) : String(error)
   return `La photo n’a pas pu être enregistrée. Choisissez-la à nouveau ou essayez une autre photo (JPEG ou PNG). Détail : ${detail}`
