@@ -33,7 +33,9 @@ function clean(source: NodeJS.ProcessEnv): Record<string, string> {
  */
 function databaseEnvironment(source: NodeJS.ProcessEnv): Record<string, string> {
   const values = clean(source)
-  const useVercelTurso = source.VERCEL === '1' && Boolean(values.TURSO_DATABASE_URL)
+  // VERCEL is set at function runtime; VERCEL_ENV is set during Vercel builds.
+  const useVercelTurso =
+    (source.VERCEL === '1' || Boolean(source.VERCEL_ENV)) && Boolean(values.TURSO_DATABASE_URL)
 
   if ((useVercelTurso || !values.DATABASE_URL) && values.TURSO_DATABASE_URL) {
     values.DATABASE_URL = values.TURSO_DATABASE_URL
