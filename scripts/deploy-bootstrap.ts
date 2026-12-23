@@ -6,7 +6,8 @@
  * Blob (OIDC) credentials are available. Existing owner-uploaded photos are
  * never replaced by importTemporaryPhotos().
  */
-if (process.env.VERCEL === '1') {
+// VERCEL is available at runtime, while VERCEL_ENV identifies the build itself.
+if (process.env.VERCEL === '1' || process.env.VERCEL_ENV === 'production') {
   const { importTemporaryPhotos } = await import('./lib/photos')
   const count = await importTemporaryPhotos()
   console.log(`Production photo bootstrap: ${count} dish(es) imported`)
