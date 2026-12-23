@@ -23,6 +23,31 @@ function clean(source: NodeJS.ProcessEnv): Record<string, string> {
   )
 }
 
-export const env = schema.parse(clean(process.env))
+/** Vercel's Turso integration exposes TURSO_*; local and other hosts use DATABASE_*. */
+function databaseEnvironment(source: NodeJS.ProcessEnv): Record<string, string> {
+  const values = clean(source)
+  if (!values.DATABASE_URL && values.TURSO_DATABASE_URL) {
+    values.DATABASE_URL = values.TURSO_DATABASE_URL
+  }
+  if (!values.DATABASE_AUTH_TOKEN && values.TURSO_AUTH_TOKEN) {
+    values.DATABASE_AUTH_TOKEN = values.TURSO_AUTH_TOKEN
+  }
+  return values
+}
+
+export const env = schema.parse(databaseEnvironment(process.env))
+
+/** Vercel functions have no persistent, writable project filesystem. */
+export const isVercel = process.env.VERCEL === '1'
+
+if (isVercel && env.DATABASE_URL.startsWith('file:')) {
+  throw new Error(
+    'DATABASE_URL must use a hosted libSQL database in Vercel; local SQLite files are not supported.',
+  )
+}
+
+if (isVercel && !env.DATABASE_AUTH_TOKEN) {
+  throw new Error('DATABASE_AUTH_TOKEN must be configured for the hosted production database.')
+}
 
 export const baseUrl = env.PUBLIC_BASE_URL.replace(/\/+$/, '')
