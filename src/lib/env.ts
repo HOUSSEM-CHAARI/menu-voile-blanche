@@ -23,13 +23,22 @@ function clean(source: NodeJS.ProcessEnv): Record<string, string> {
   )
 }
 
-/** Vercel's Turso integration exposes TURSO_*; local and other hosts use DATABASE_*. */
+/**
+ * Vercel's Turso integration exposes TURSO_*.
+ *
+ * Prefer those values inside a Vercel function even when older DATABASE_* variables
+ * still exist on the project. This avoids a stale/manual connection taking precedence
+ * over the database currently attached by the integration. Elsewhere, DATABASE_* keeps
+ * its usual precedence and TURSO_* remains a convenient fallback.
+ */
 function databaseEnvironment(source: NodeJS.ProcessEnv): Record<string, string> {
   const values = clean(source)
-  if (!values.DATABASE_URL && values.TURSO_DATABASE_URL) {
+  const useVercelTurso = source.VERCEL === '1' && Boolean(values.TURSO_DATABASE_URL)
+
+  if ((useVercelTurso || !values.DATABASE_URL) && values.TURSO_DATABASE_URL) {
     values.DATABASE_URL = values.TURSO_DATABASE_URL
   }
-  if (!values.DATABASE_AUTH_TOKEN && values.TURSO_AUTH_TOKEN) {
+  if ((useVercelTurso || !values.DATABASE_AUTH_TOKEN) && values.TURSO_AUTH_TOKEN) {
     values.DATABASE_AUTH_TOKEN = values.TURSO_AUTH_TOKEN
   }
   return values
