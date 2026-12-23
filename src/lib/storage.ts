@@ -7,6 +7,7 @@
  */
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { dirname, resolve, sep } from 'node:path'
+import { Bucket } from '@upstash/blob'
 import {
   BlobRequestAbortedError,
   BlobServiceNotAvailable,
@@ -24,6 +25,13 @@ const root = resolve(env.UPLOAD_DIR)
 // Older stores give a read-write token; newer ones give a store id and Vercel signs requests
 // itself (OIDC). The SDK reads either from the environment.
 const useBlob = Boolean(env.BLOB_READ_WRITE_TOKEN || env.BLOB_STORE_ID)
+const upstash = process.env.UPSTASH_BLOB_TOKEN
+  ? new Bucket({
+      token: process.env.UPSTASH_BLOB_TOKEN,
+      cache: 'immutable',
+      enableTelemetry: false,
+    })
+  : null
 let access: BlobAccessType | undefined = env.BLOB_ACCESS
 
 /** Thrown when photos cannot be stored at all: the message is meant for the owner. */
@@ -50,6 +58,21 @@ async function putBlob(key: string, data: Buffer, mode: BlobAccessType): Promise
 }
 
 export async function putFile(key: string, data: Buffer): Promise<string> {
+  if (upstash) {
+    pathFor(key)
+    const extension = key.split('.').pop()
+    const contentTypes: Record<string, string> = {
+      jpg: 'image/jpeg',
+      png: 'image/png',
+      webp: 'image/webp',
+      avif: 'image/avif',
+      svg: 'image/svg+xml',
+    }
+    await upstash.put(key, data, {
+      contentType: contentTypes[extension ?? ''] ?? 'application/octet-stream',
+    })
+    return `${MEDIA_PREFIX}upstash/${key}`
+  }
   if (useBlob) {
     if (access) return putBlob(key, data, access)
     // Unknown store type: try public, and switch to private if the store refuses it.
@@ -87,6 +110,18 @@ export async function putFile(key: string, data: Buffer): Promise<string> {
 }
 
 export async function readStoredFile(key: string): Promise<Buffer | null> {
+  if (key.startsWith('upstash/')) {
+    if (!upstash) return null
+    const storedKey = key.slice('upstash/'.length)
+    pathFor(storedKey)
+    try {
+      const result = await upstash.get(storedKey)
+      return Buffer.from(await new Response(result.body).arrayBuffer())
+    } catch (error) {
+      console.error('[storage] Unable to read Upstash object', error)
+      return null
+    }
+  }
   if (useBlob) {
     // Public Blob files are read by browsers directly; private ones are proxied here.
     pathFor(key)
@@ -111,6 +146,16 @@ export async function readStoredFile(key: string): Promise<Buffer | null> {
 
 /** Deletes a key or a whole folder of keys (e.g. every size of one photo). */
 export async function removeFiles(prefix: string): Promise<void> {
+  if (upstash) {
+    let cursor: string | undefined
+    do {
+      const page = await upstash.list({ prefix: `${prefix}/`, ...(cursor ? { cursor } : {}) })
+      if (page.blobs.length) await upstash.del(page.blobs.map((blob) => blob.path))
+      cursor = page.cursor
+    } while (cursor)
+    // Legacy Vercel Blob objects are preserved and can be migrated after suspension ends.
+    return
+  }
   if (useBlob) {
     let cursor: string | undefined
     do {

@@ -13,8 +13,8 @@ const TYPES: Record<string, string> = {
 export const GET: APIRoute = async ({ params }) => {
   const path = params.path ?? ''
   const type = TYPES[path.split('.').pop() ?? '']
-  const dishImage = /^[a-f0-9]{16}\/\d+\.(?:avif|webp|jpg)$/.test(path)
-  const logo = /^logos\/[a-f0-9]{64}\/logo\.(?:jpg|png|webp|svg)$/.test(path)
+  const dishImage = /^(?:upstash\/)?[a-f0-9]{16}\/\d+\.(?:avif|webp|jpg)$/.test(path)
+  const logo = /^(?:upstash\/)?logos\/[a-f0-9]{64}\/logo\.(?:jpg|png|webp|svg)$/.test(path)
   if (!type || (!dishImage && !logo)) return new Response(null, { status: 404 })
   const data = await readStoredFile(path)
   if (!data) return new Response(null, { status: 404 })
